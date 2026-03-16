@@ -1,0 +1,2 @@
+# stockselect
+select good stocks
