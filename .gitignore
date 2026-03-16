@@ -1,0 +1,26 @@
+# Virtual environments
+.venv/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Local environment files
+.env
+.env.*
+
+# Generated local outputs
+output/tmp/*
+!output/tmp/.gitkeep
+output/**/investors/
+output/**/errors.csv
+output/**/data_quality_issues.csv
+
+# OS/editor noise
+.DS_Store

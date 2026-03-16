@@ -12,8 +12,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tests.fetch_valuesider_holdings import (
+from fetch_valuesider_holdings import (
+    DEFAULT_OUTPUT_DIR,
+    DEFAULT_PUBLISH_DIR,
     build_data_quality_issues,
+    build_arg_parser,
     build_holder_count_by_ticker,
     build_summary_by_ticker,
     normalize_security,
@@ -23,6 +26,12 @@ from tests.fetch_valuesider_holdings import (
 
 
 class NormalizeTickerTests(unittest.TestCase):
+    def test_build_arg_parser_uses_tmp_output_and_published_output_defaults(self) -> None:
+        args = build_arg_parser().parse_args([])
+
+        self.assertEqual(args.output_dir, DEFAULT_OUTPUT_DIR)
+        self.assertEqual(args.publish_dir, DEFAULT_PUBLISH_DIR)
+
     def test_normalize_ticker_maps_missing_values_to_empty_string(self) -> None:
         self.assertEqual(normalize_ticker(None), "")
         self.assertEqual(normalize_ticker(float("nan")), "")
@@ -301,6 +310,26 @@ class BuildHolderCountByTickerTests(unittest.TestCase):
 
 
 class PublishOutputFilesTests(unittest.TestCase):
+    def test_publish_output_files_is_noop_when_output_dir_matches_publish_dir(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            output_dir = Path(tmp) / "output"
+            output_dir.mkdir(parents=True, exist_ok=True)
+
+            for filename in (
+                "all_holdings.csv",
+                "summary_by_ticker.csv",
+                "holder_count_by_ticker.csv",
+                "data_quality_issues.csv",
+            ):
+                (output_dir / filename).write_text(filename, encoding="utf-8")
+
+            publish_output_files(output_dir, output_dir)
+
+            self.assertTrue((output_dir / "all_holdings.csv").exists())
+            self.assertTrue((output_dir / "summary_by_ticker.csv").exists())
+            self.assertTrue((output_dir / "holder_count_by_ticker.csv").exists())
+            self.assertTrue((output_dir / "data_quality_issues.csv").exists())
+
     def test_publish_output_files_copies_required_files_and_removes_stale_nonpublished_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             output_dir = Path(tmp) / "output"

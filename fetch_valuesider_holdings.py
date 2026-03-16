@@ -19,7 +19,8 @@ from bs4 import BeautifulSoup
 BASE_URL = "https://valuesider.com"
 INVESTORS_PATH = "/value-investors"
 DEFAULT_TIMEOUT = 30
-DEFAULT_PUBLISH_DIR = Path("stock_select/valuesider")
+DEFAULT_OUTPUT_DIR = Path("output/tmp/valuesider")
+DEFAULT_PUBLISH_DIR = Path("output/valuesider")
 MAX_HTTP_RETRIES = 3
 HARD_TIMEOUT_BUFFER = 5
 PUBLISH_REQUIRED_FILENAMES = (
@@ -347,6 +348,9 @@ def publish_output_files(output_dir: Path, publish_dir: Path | None) -> None:
     if publish_dir is None:
         return
 
+    if output_dir.resolve() == publish_dir.resolve():
+        return
+
     publish_dir.mkdir(parents=True, exist_ok=True)
 
     for filename in PUBLISH_REQUIRED_FILENAMES:
@@ -562,12 +566,18 @@ def run(
     holder_count_df = build_holder_count_by_ticker(all_df)
     holder_count_df.to_csv(output_dir / "holder_count_by_ticker.csv", index=False)
 
+    issues_path = output_dir / "data_quality_issues.csv"
     issues_df = build_data_quality_issues(all_df)
-    if not issues_df.empty:
-        issues_df.to_csv(output_dir / "data_quality_issues.csv", index=False)
+    if issues_df.empty:
+        issues_path.unlink(missing_ok=True)
+    else:
+        issues_df.to_csv(issues_path, index=False)
 
+    errors_path = output_dir / "errors.csv"
     if errors:
-        write_csv(output_dir / "errors.csv", errors, ["portfolio_url", "error"])
+        write_csv(errors_path, errors, ["portfolio_url", "error"])
+    else:
+        errors_path.unlink(missing_ok=True)
 
     publish_output_files(output_dir, publish_dir)
 
@@ -589,8 +599,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("output/valuesider"),
-        help="输出目录（默认: output/valuesider）",
+        default=DEFAULT_OUTPUT_DIR,
+        help="输出目录（默认: output/tmp/valuesider）",
     )
     parser.add_argument(
         "--limit",
@@ -614,12 +624,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--publish-dir",
         type=Path,
         default=DEFAULT_PUBLISH_DIR,
-        help="同步最终统计结果到该目录（默认: stock_select/valuesider）",
+        help="同步最终统计结果到该目录（默认: output/valuesider）",
     )
     parser.add_argument(
         "--no-publish",
         action="store_true",
-        help="不把最终统计结果同步到 stock_select/valuesider",
+        help="不把最终统计结果同步到 output/valuesider",
     )
     return parser
 
